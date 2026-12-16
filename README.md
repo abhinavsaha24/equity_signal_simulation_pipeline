@@ -1,212 +1,42 @@
 # Equity Signal & Simulation Pipeline
 
-This project explores how machine learning can be used in quantitative finance to predict stock prices and simulate trading strategies.
+An educational Python/C++ exercise that moves historical equity prices through a linear-regression model, a CSV handoff and a toy simulator. It does not demonstrate profitable trading or investable returns.
 
-The system combines a **Python-based machine learning pipeline** with a **C++ trading simulation engine** to evaluate trading performance using historical stock market data.
+## Three pieces to review
 
-The goal of the project was to build a small research pipeline that demonstrates how predictive models can be integrated into a trading workflow.
+| Stage | Source | Actual behavior |
+| --- | --- | --- |
+| Forecast generation | [Python predictor](python_al/predictor.py) | Fits a per-symbol model of the next row's close using the current close, then generates predictions on those fitted rows. |
+| CSV handoff | [Sample predictions](predictions/AAPL_predictions.csv), [historical input](data/AAPL.csv) | `date` identifies the **input** row; the prediction is for the next row. |
+| C++ simulation | [Trading engine](cpp_engine/trading_engine.cpp) | Starts with a fictional $10,000 and applies a fixed +1% when consecutive forecasts rise and -1% otherwise. It does not settle against realized market prices. |
 
----
+## Quick, no-Python smoke test
 
-## Project Overview
+From the repository root, use a C++17 compiler and **build from source** rather than running the checked-in Windows executable:
 
-The system works in three main stages:
+```sh
+g++ -std=c++17 -O2 -Wall -Wextra cpp_engine/trading_engine.cpp -o /tmp/equity-simulation-demo
+/tmp/equity-simulation-demo
+```
 
-1. Historical stock market data is processed using Python.
-2. A machine learning model predicts future stock prices.
-3. A C++ trading engine simulates trading decisions using those predictions.
+Run from the root so the executable can read the committed `predictions/*.csv` files. The checked-in AAPL fixture contains 10,790 predictions and the rule above yields approximately **$2,646** of fictional capital. This is a fixture checksum in human-readable form, not an investment result.
 
-This allows the project to evaluate how predictive models might perform in a simplified trading environment.
+## Regenerate forecasts and inspect diagnostics
 
----
+From the root in a fresh Python environment, install `numpy pandas scikit-learn matplotlib`. Then run:
 
-## System Architecture
-Stock Market Data
+```sh
+python python_al/predictor.py
+python analysis/portfolio_metrics.py
+python analysis/visualize.py
+```
 
-↓
+The predictor rewrites files under `predictions/`. The metrics script summarizes percentage changes in **forecasts**, pools them across symbols and prints their mean divided by standard deviation. Its “Sharpe Ratio” label is not an annualized trading-return statistic and is not computed from a portfolio ledger. The plotting script joins on the input date; its existing plots therefore do not establish correctly aligned next-session forecast accuracy.
 
-Machine Learning Model (Python)
+## What a proper evaluation would require
 
-↓
+1. Verify and parse dates, sort explicitly, and retain distinct input and target dates.
+2. Fit only on past data with chronological holdout or walk-forward evaluation; compare with a last-close baseline.
+3. If evaluating a strategy, record simulated executions using realized prices and stated fees, slippage and portfolio rules. Report predictive performance separately from simulated trading performance.
 
-Prediction Files (CSV)
-
-↓
-
-Trading Simulation Engine (C++)
-
-↓
-
-Portfolio Performance Evaluation
-
-
----
-
-## Features
-
-- Stock price prediction using machine learning
-- Multi-stock dataset support
-- Automated prediction generation
-- C++ trading simulation engine
-- Portfolio performance evaluation
-- Prediction visualization charts
-- Portfolio metrics including Sharpe Ratio
-
----
-
-## Technologies Used
-
-- Python
-- Pandas
-- Scikit-Learn
-- Matplotlib
-- NumPy
-- C++
-- Git & GitHub
-
----
-
-## Dataset
-
-The project uses historical stock market data sourced from Kaggle.
-
-Stocks used in this analysis include:
-
-- Apple (AAPL)
-- Amazon (AMZN)
-- Google (GOOG)
-- Microsoft (MSFT)
-- Nvidia (NVDA)
-- Meta (META)
-- Tesla (TSLA)
-
----
-
-## Project Structure
-
-ai-quant-trading-system
-
-data/ → historical stock datasets
-
-python_al/ → machine learning model
-
-cpp_engine/ → trading simulator
-
-predictions/ → generated prediction files
-
-analysis/ → visualization and portfolio metrics
-
-README.md → project documentation
-
-LICENSE
-
----
-
-
-## Running the Project
-
-### Generate Predictions
-
-Run the machine learning model:
-
---python python_al/predictor.py
-
-This generates prediction files inside the predictions folder.
-
-Run Trading Simulation
-
-Compile the C++ trading engine:
-
---g++ cpp_engine/trading_engine.cpp -o trading_engine
-
-Run the trading engine:
-
-trading_engine
-
-Generate Prediction Charts
-
-Run the visualization script:
-
-/--python analysis/visualize.py
-
-This produces charts comparing predicted prices with actual prices.
-
-Calculate Portfolio Metrics
-
-Run the portfolio analysis script:
-
---python analysis/portfolio_metrics.py
-
---Example output:
-
-Average Return: 0.001347
-
-Volatility: 0.027737
-
-Sharpe Ratio: 0.049
-
-The Sharpe Ratio measures risk-adjusted returns and is widely used in quantitative finance.
-
-Example Prediction Visualization
-
-[]Apple (AAPL)
-![AAPL Chart](chart/AAPL_prediction_chart.png)
-
-[]Tesla (TSLA)
-![TSLA Chart](chart/TSLA_prediction_chart.png)
-
-
-
-()Workflow
-
-1.Load historical stock market data.
-
-2.Train a machine learning model to predict future prices.
-
-3.Generate prediction files for multiple stocks.
-
-4.Use the C++ trading engine to simulate trades.
-
-5.Evaluate portfolio performance and visualize results.
-
-
-
-
-
-
-()What I Learned
-
-
-Working on this project helped me understand:
-
--applying machine learning to financial time-series data
-
--building a simple trading simulation pipeline
-
--combining Python data analysis with C++ systems programming
-
--structuring a research-style software project
-
-
-
-
-()Future Improvements
-
-
-Possible next steps for the project include:
-
--using deep learning models such as LSTM for time-series prediction
-
--implementing portfolio optimization strategies
-
--adding more financial risk metrics
-
--integrating real-time market data APIs
-
--improving the trading strategy logic
-
-
-
-##License
-
-*This project is licensed under the MIT License.*
+The included historical CSVs are described in the original project notes as Kaggle-sourced; the exact upstream dataset revision is not recorded here. The repository's [MIT License](LICENSE) applies to the project code, not automatically to datasets.
